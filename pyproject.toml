@@ -7,7 +7,7 @@ packages = ["yoctolib"]
 
 [project]
 name = "yoctolib"
-version = "2.1.16635"
+version = "2.1.17561"
 authors = [
   { name="Yoctopuce", email="dev@yoctopuce.com" },
 ]

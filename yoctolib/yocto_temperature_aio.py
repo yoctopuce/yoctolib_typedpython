@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # ********************************************************************
 #
-#  $Id:yocto_temperature_aio.py version 2.1.16635 (build 76635) $
+#  $Id: yocto_temperature_aio.py version 2.1.17561 (build 77561) $
 #
 #  Asyncio implementation of YTemperature
 #
@@ -110,6 +110,7 @@ class YTemperature(YSensor):
         SENSORTYPE_IR: Final[int] = 15
         SENSORTYPE_RES_PT1000: Final[int] = 16
         SENSORTYPE_CHANNEL_OFF: Final[int] = 17
+        SENSORTYPE_TYPE_C: Final[int] = 18
         SENSORTYPE_INVALID: Final[int] = -1
         # --- (end of YTemperature return codes)
 
@@ -271,8 +272,8 @@ class YTemperature(YSensor):
         YTemperature.SENSORTYPE_PT100_2WIRES, YTemperature.SENSORTYPE_RES_OHM,
         YTemperature.SENSORTYPE_RES_NTC, YTemperature.SENSORTYPE_RES_LINEAR,
         YTemperature.SENSORTYPE_RES_INTERNAL, YTemperature.SENSORTYPE_IR,
-        YTemperature.SENSORTYPE_RES_PT1000 and YTemperature.SENSORTYPE_CHANNEL_OFF corresponding to the
-        temperature sensor type
+        YTemperature.SENSORTYPE_RES_PT1000, YTemperature.SENSORTYPE_CHANNEL_OFF and
+        YTemperature.SENSORTYPE_TYPE_C corresponding to the temperature sensor type
 
         On failure, throws an exception or returns YTemperature.SENSORTYPE_INVALID.
         """
@@ -296,8 +297,8 @@ class YTemperature(YSensor):
         YTemperature.SENSORTYPE_PT100_2WIRES, YTemperature.SENSORTYPE_RES_OHM,
         YTemperature.SENSORTYPE_RES_NTC, YTemperature.SENSORTYPE_RES_LINEAR,
         YTemperature.SENSORTYPE_RES_INTERNAL, YTemperature.SENSORTYPE_IR,
-        YTemperature.SENSORTYPE_RES_PT1000 and YTemperature.SENSORTYPE_CHANNEL_OFF corresponding to the
-        temperature sensor type
+        YTemperature.SENSORTYPE_RES_PT1000, YTemperature.SENSORTYPE_CHANNEL_OFF and
+        YTemperature.SENSORTYPE_TYPE_C corresponding to the temperature sensor type
 
         @return YAPI.SUCCESS if the call succeeds.
 

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # ********************************************************************
 #
-#  $Id:yocto_gyro_aio.py version 2.1.16635 (build 76635) $
+#  $Id: yocto_gyro_aio.py version 2.1.17561 (build 77561) $
 #
 #  Implements the asyncio YGyro API for Gyro functions
 #

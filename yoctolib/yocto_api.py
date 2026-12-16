@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # *********************************************************************
 # *
-# * $Id:yocto_api.py version 2.1.16635 (build 76635) $
+# * $Id: yocto_api.py version 2.1.17561 (build 77561) $
 # *
 # * Typed python programming interface; code common to all modules
 # *
@@ -39,7 +39,7 @@
 # *********************************************************************/
 """
 Yoctopuce library: high-level API for common code used by all devices
-version: 2.1.16635
+version: 2.1.17561
 requires: yocto_api_aio
 provides: YAPI YModule YFunction YSensor YAPIContext
 """
@@ -335,7 +335,7 @@ class YAPIContext(YSyncProxy):
         This delay impacts only the YoctoHubs and VirtualHub
         which are accessible through the network. By default, this delay is of 20000 milliseconds,
         but depending on your network you may want to change this delay,
-        gor example if your network infrastructure is based on a GSM connection.
+        for example if your network infrastructure is based on a GSM connection.
 
         @param networkMsTimeout : the network connection delay in milliseconds.
         @noreturn

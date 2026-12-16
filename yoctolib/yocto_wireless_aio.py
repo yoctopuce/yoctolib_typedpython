@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # ********************************************************************
 #
-#  $Id:yocto_wireless_aio.py version 2.1.16635 (build 76635) $
+#  $Id: yocto_wireless_aio.py version 2.1.17561 (build 77561) $
 #
 #  Implements the asyncio YWireless API for Wireless functions
 #
@@ -452,7 +452,23 @@ class YWireless(YFunction):
 
         On failure, throws an exception or returns a negative error code.
         """
-        return await self.set_wlanConfig("INFRA:%s\\%s" % (ssid, securityKey))
+        klen: int
+        typ: str
+        tmp: str
+        klen = len(securityKey)
+        if klen >= 44 and klen <=60:
+            # //obfuscated key
+            return await self.set_wlanConfig("INFRA:%s\\%s" % (ssid, securityKey))
+        else:
+            typ = "WPA:"
+            if klen > 4:
+                tmp = securityKey[0: 0 + 4]
+                if tmp == "WPA:":
+                    securityKey = securityKey[4: 4 + klen]
+                if tmp == "WEP:":
+                    securityKey = securityKey[4: 4 + klen]
+                    typ = "WEP:"
+            return await self.set_wlanConfig("INFRA:%s\\%s%s" % (ssid, typ, securityKey))
 
     async def adhocNetwork(self, ssid: str, securityKey: str) -> int:
         """

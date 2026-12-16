@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # *********************************************************************
 # *
-# * $Id:yocto_api_aio.py version 2.1.16635 (build 76635) $
+# * $Id: yocto_api_aio.py version 2.1.17561 (build 77561) $
 # *
 # * Typed python programming interface; code common to all modules
 # *
@@ -39,7 +39,7 @@
 # *********************************************************************/
 """
 Yoctopuce library: asyncio implementation of common code used by all devices
-version: 2.1.16635
+version: 2.1.17561
 provides: YAPI YModule YFunction YSensor YRefParam
 """
 # Enable forward references
@@ -87,7 +87,7 @@ else:
 # Symbols exported as Final will be preprocessed for MicroPython for optimization (converted to const() notation)
 # Those starting with an underline will not be added to the module global dictionary
 _YOCTO_API_VERSION_STR: Final[str] = "2.0"
-_YOCTO_API_BUILD_VERSION_STR: Final[str] = "2.1.16635"
+_YOCTO_API_BUILD_VERSION_STR: Final[str] = "2.1.17561"
 
 _YOCTO_DEFAULT_PORT: Final[int] = 4444
 _YOCTO_DEFAULT_HTTPS_PORT: Final[int] = 4443
@@ -1380,7 +1380,15 @@ class BaseResponse:
                 await asyncio.sleep_ms(250)  # noqa
             else:
                 await asyncio.sleep(0.25)
-        task.cancel()
+        if task.done():
+            # Handling task is already done, (eg. websocket sending task,
+            # as websocket receive is handled by main websocket task)
+            # -> we need to abort the request directly here
+            self.status = HTTPState.ABORT
+            self._except = asyncio.TimeoutError()
+            self._ready.set()
+        else:
+            task.cancel()
 
     def startWatchdog(self, session: BaseSession):
         self._endTicks = ticks_add(ticks_ms(), self._timeout)
@@ -1607,7 +1615,7 @@ class DigestAuth(BaseAuth):
         self._nonce = ''
         self._opaque = ''
         self._ha1 = ''
-        self._nc = -1
+        self._nc = 0
 
     def _login(self, authReq: list[str]) -> None:
         for item in authReq:
@@ -1620,6 +1628,7 @@ class DigestAuth(BaseAuth):
             elif key == 'opaque':
                 self._opaque = val
         ha1_str: str = '%s:%s:%s' % (self._user, self._realm, self._pwd)
+        self._nc = 0
         self._ha1 = hashlib.md5(ha1_str.encode('ascii')).hexdigest().lower()
 
     def getAuth(self, method: str, path: str) -> tuple[str, str]:
@@ -4031,6 +4040,8 @@ class YAPIContext:
                     hub._release()
             elif desiredState == _HUB_CONNECTED:  # i.e. TestHub
                 res = await hub.waitForConnection(mstimeout, errmsg)
+                if res == YAPI.SUCCESS and not hub.isPreOrRegistered():
+                    await hub.detach(res, "TestHub completed")
         except YAPI_Exception as e:
             errmsg.value = e.errorMessage
             res = e.errorType
@@ -4160,7 +4171,7 @@ class YAPIContext:
         def convert_der_to_pem(der_data) -> str:
             base64_data: str = binascii.b2a_base64(der_data, newline=False).decode()
             base64_data_with_newlines: str = "\n".join([base64_data[i:i + 64] for i in range(0, len(base64_data), 64)])
-            return "-----BEGIN CERTIFICATE-----\n" + base64_data_with_newlines + "\n-----END CERTIFICATE-----"
+            return "-----BEGIN CERTIFICATE-----\n" + base64_data_with_newlines + "\n-----END CERTIFICATE-----\n"
 
     if not _IS_MICROPYTHON:
         # noinspection PyUnusedLocal
@@ -4189,10 +4200,9 @@ class YAPIContext:
                 ssl_info = writer.get_extra_info('ssl_object')
                 if sys.version_info[0] == 3 and sys.version_info[1] >= 13:
                     chain = ssl_info.get_unverified_chain()
-                    res: str = ""
-                    for cert in chain:
-                        res += self.convert_der_to_pem(cert) + "\n"
-                    return res
+                    if len(chain) > 0:
+                        return self.convert_der_to_pem(chain[-1])
+                    return "error: no remote certificate found"
                 else:
                     cert = ssl_info.getpeercert(binary_form=True)
                     return self.convert_der_to_pem(cert)
@@ -4255,7 +4265,7 @@ class YAPIContext:
         This delay impacts only the YoctoHubs and VirtualHub
         which are accessible through the network. By default, this delay is of 20000 milliseconds,
         but depending on your network you may want to change this delay,
-        gor example if your network infrastructure is based on a GSM connection.
+        for example if your network infrastructure is based on a GSM connection.
 
         @param networkMsTimeout : the network connection delay in milliseconds.
         @noreturn
@@ -5663,7 +5673,7 @@ class YGenericHub:
             # Special handling for TestHub
             if targetConnType == _HUB_CONNECTED:
                 # This is a TestHub attachment: stay connected at least for 100ms,
-                # unless configured for more in next call to waitForConnection
+                # or until the caller detects success and triggers disconnect
                 self._tryTestConnectFor(100)
         if self._currentState <= _HUB_DETACHED:
             # Hub is not yet connecting, trigger connection
@@ -5850,9 +5860,8 @@ class YGenericHub:
             if primaryHub._currentState < primaryHub._targetState:
                 primaryHub._setState(primaryHub._targetState)
         else:
-            # This is a TestHub connection: keep the connection up for 100ms
-            # to allow an immediate RegisterHub to piggy-back on connection,
-            # then disconnect.
+            # This is a TestHub connection: keep the connection up for 100ms,
+            # or until the caller detects success and disconnects
             primaryHub.keepTryingExpiration = 0
             primaryHub._tryTestConnectFor(100)
         # Forward the result to all pending promises
