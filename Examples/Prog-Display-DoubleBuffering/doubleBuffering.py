@@ -26,9 +26,10 @@ def recursiveLine(layer: YDisplayLayer, x0: float, y0: float, x1: float, y1: flo
         recursiveLine(layer, x1 - dx, y1 - dy, x1, y1, deep - 1)
 
 
-# setup the API to use local USB devices
+# Access local USB devices through VirtualHub, which must be running on this machine.
+# If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
 errmsg: YRefParam = YRefParam()
-if YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+if YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
     sys.exit("RegisterHub failed: " + errmsg.value)
 
 # In order to use a specific device, invoke the script as

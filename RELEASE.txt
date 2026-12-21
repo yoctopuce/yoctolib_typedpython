@@ -1,9 +1,3 @@
-TypedPython v2.1.17561
+TypedPython v2.1.17679
 
-- Add function to update TLS certificate on VirtualHub-V2
-- Add a section about venv in README.md
-- Close connection immediately after TestHub
-- Fix missing "WPA:" prefix in YWireless::joinNetwork method
-- Fix handling of timeouts on websockets requesting hanging after beeing sent
-- Fix HTTP authentication with latest hub firmware
-- Fix missing \n at the end of YAPI.DownloadHostCertificate
+- Improve comments in examples

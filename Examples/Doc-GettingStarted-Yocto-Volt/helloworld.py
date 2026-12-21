@@ -1,6 +1,6 @@
 # ********************************************************************
 #
-#  $Id: helloworld.py 72944 2026-04-24 08:06:03Z seb $
+#  $Id: helloworld.py 77663 2026-12-18 11:07:16Z seb $
 #
 #  An example that shows how to use a  Yocto-Volt
 #
@@ -23,9 +23,10 @@ def die(msg):
     sys.exit(msg + ' (check USB cable)')
 
 
-# the API use local USB devices through VirtualHub
+# Access local USB devices through VirtualHub, which must be running on this machine.
+# If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
 errmsg: YRefParam = YRefParam()
-if YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+if YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
     sys.exit("RegisterHub failed: " + errmsg.value)
 
 # To use a specific device, invoke the script as
@@ -42,7 +43,6 @@ if target == 'any':
     if func is None:
         die('No Yocto-Volt connected')
     target = func.get_serialNumber()
-
 
 sensorDC = YVoltage.FindVoltage(target + '.voltage1')
 sensorAC = YVoltage.FindVoltage(target + '.voltage2')

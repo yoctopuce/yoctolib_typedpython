@@ -14,9 +14,10 @@ import sys, asyncio
 
 from yoctolib.yocto_api_aio import YRefParam, YAPI, YModule
 
+
 async def main():
     errmsg = YRefParam()
-    if await YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+    if await YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
         print("YAPI.RegisterHub : " + str(errmsg))
         return
 

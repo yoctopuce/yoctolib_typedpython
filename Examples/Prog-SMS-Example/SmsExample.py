@@ -8,12 +8,14 @@ def die(msg: str) -> None:
     YAPI.FreeAPI()
     sys.exit(msg + ' (check USB cable)')
 
+
 # callback that will be invoked when a new message is received
 def smsCallback(msgBox: YMessageBox, sms: YSms):
     print('New message dated %s:' % sms.get_timestamp())
     print('  from %s' % sms.get_sender())
     print('  "%s"' % sms.get_textData())
     sms.deleteFromSIM()
+
 
 # the API uses local USB devices through VirtualHub
 errmsg: YRefParam = YRefParam()

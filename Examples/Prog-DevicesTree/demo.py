@@ -128,9 +128,10 @@ def deviceRemoval(module: YModule) -> None:
             __rootDevices.remove(rootDevice)
 
 
-# the API use local USB devices through VirtualHub
+# Access local USB devices through VirtualHub, which must be running on this machine.
+# If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
 errmsg: YRefParam = YRefParam()
-if YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+if YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
     die("RegisterHub failed: " + errmsg.value)
 
 if YAPI.RegisterHub("net", errmsg) != YAPI.SUCCESS:

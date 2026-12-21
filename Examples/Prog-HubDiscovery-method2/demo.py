@@ -2,6 +2,7 @@ import sys
 
 from yoctolib.yocto_api import YRefParam, YAPI, YModule
 
+
 # hub discovery, method 2: this example
 # will register any and all hubs found.
 

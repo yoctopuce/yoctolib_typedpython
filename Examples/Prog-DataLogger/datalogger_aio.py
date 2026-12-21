@@ -10,7 +10,7 @@ def die(msg: str) -> None:
 
 
 async def dumpSensor(sensor: YSensor) -> None:
-    print("Using DataLogger of " +  sensor.get_friendlyName())
+    print("Using DataLogger of " + sensor.get_friendlyName())
     dataset: YDataSet = await sensor.get_recordedData(0, 0)
     print("loading summary... ")
     await dataset.loadMore()
@@ -38,8 +38,9 @@ async def dumpSensor(sensor: YSensor) -> None:
 
 async def main() -> None:
     errmsg: YRefParam = YRefParam()
-    # Setup the API to use local USB devices
-    if await YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+    # Access local USB devices through VirtualHub, which must be running on this machine.
+    # If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
+    if await YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
         sys.exit("init error" + errmsg.value)
 
     if len(sys.argv) == 1 or sys.argv[1] == 'any':

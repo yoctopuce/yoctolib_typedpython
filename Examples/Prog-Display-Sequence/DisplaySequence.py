@@ -10,9 +10,10 @@ def die(msg: str) -> None:
     sys.exit(msg + ' (check USB cable)')
 
 
-# the API use local USB devices through VirtualHub
+# Access local USB devices through VirtualHub, which must be running on this machine.
+# If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
 errmsg: YRefParam = YRefParam()
-if YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+if YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
     sys.exit("RegisterHub failed: " + errmsg.value)
 
 # To use a specific device, invoke the script as
@@ -50,13 +51,13 @@ for i in range(1, 2 * count):
     coord.append(0)
 
 # precompute the "leds" position
-ledwidth:int = int(w / count)
+ledwidth: int = int(w / count)
 
 for i in range(0, count):
     coord[i] = i * ledwidth
     coord[2 * count - i - 2] = coord[i]
 
-framesCount :int = 2 * count - 2
+framesCount: int = 2 * count - 2
 
 # start recording
 disp.newSequence()
@@ -64,7 +65,8 @@ disp.newSequence()
 # build one loop for recording
 for i in range(0, framesCount):
     l0.selectColorPen(0)
-    l0.drawBar(coord[(i + framesCount - 1) % framesCount], h - 1, coord[(i + framesCount - 1) % framesCount] + ledwidth, h - 4)
+    l0.drawBar(coord[(i + framesCount - 1) % framesCount], h - 1, coord[(i + framesCount - 1) % framesCount] + ledwidth,
+               h - 4)
     l0.selectColorPen(0xffffff)
     l0.drawBar(coord[i], h - 1, coord[i] + ledwidth, h - 4)
     disp.pauseSequence(50)  # records a 50ms pause.

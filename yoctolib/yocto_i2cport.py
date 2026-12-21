@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # ********************************************************************
 #
-#  $Id: yocto_i2cport.py version 2.1.17561 (build 77561) $
+#  $Id: yocto_i2cport.py version 2.1.17679 (build 77679) $
 #
 #  Implements the asyncio YI2cPort API for I2cPort functions
 #

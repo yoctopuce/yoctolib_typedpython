@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # ********************************************************************
 #
-#  $Id: yocto_messagebox.py version 2.1.17561 (build 77561) $
+#  $Id: yocto_messagebox.py version 2.1.17679 (build 77679) $
 #
 #  Implements the asyncio YMessageBox API for MessageBox functions
 #

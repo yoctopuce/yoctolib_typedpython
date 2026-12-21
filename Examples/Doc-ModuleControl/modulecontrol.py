@@ -1,6 +1,6 @@
 # ********************************************************************
 #
-#  $Id: modulecontrol.py 76368 2026-10-14 11:12:27Z mvuilleu $
+#  $Id: modulecontrol.py 77645 2026-12-18 08:51:58Z seb $
 #
 #  Doc-ModuleControl example
 #
@@ -14,9 +14,10 @@ import sys
 
 from yoctolib.yocto_api import YRefParam, YAPI, YModule
 
-# the API use local USB devices through VirtualHub
+# Access local USB devices through VirtualHub, which must be running on this machine.
+# If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
 errmsg: YRefParam = YRefParam()
-if YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+if YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
     sys.exit("RegisterHub failed: " + errmsg.value)
 
 m = YModule.FindModule(sys.argv[1])  # # use serial or logical name

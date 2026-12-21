@@ -1,6 +1,6 @@
 # ********************************************************************
 #
-#  $Id: inventory.py 76368 2026-10-14 11:12:27Z mvuilleu $
+#  $Id: inventory.py 77663 2026-12-18 11:07:16Z seb $
 #
 #  Doc-Inventory example
 #
@@ -12,9 +12,10 @@
 
 from yoctolib.yocto_api import YRefParam, YAPI, YModule
 
+
 def main():
     errmsg = YRefParam()
-    if YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+    if YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
         print("YAPI.RegisterHub : " + str(errmsg))
         return
 

@@ -1,6 +1,6 @@
 # ********************************************************************
 #
-#  $Id: helloworld.py 72944 2026-04-24 08:06:03Z seb $
+#  $Id: helloworld.py 77663 2026-12-18 11:07:16Z seb $
 #
 #  An example that shows how to use a  Yocto-SPI
 #
@@ -23,9 +23,10 @@ def die(msg):
     sys.exit(msg + ' (check USB cable)')
 
 
-# the API use local USB devices through VirtualHub
+# Access local USB devices through VirtualHub, which must be running on this machine.
+# If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
 errmsg: YRefParam = YRefParam()
-if YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+if YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
     sys.exit("RegisterHub failed: " + errmsg.value)
 
 # To use a specific device, invoke the script as
@@ -67,7 +68,7 @@ spiPort.writeHex('09ff')  # Enable BCD for all digits
 spiPort.writeHex('0b07')  # Enable digits 0-7 (=8 in total)
 spiPort.writeHex('0a0a')  # Set medium brightness
 for i in range(1, 9):
-    digit:int = value % 10
+    digit: int = value % 10
     spiPort.writeArray([i, digit])
     value = int(value / 10)
 

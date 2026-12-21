@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # *********************************************************************
 # *
-# * $Id: yocto_api_aio.py version 2.1.17561 (build 77561) $
+# * $Id: yocto_api_aio.py version 2.1.17679 (build 77679) $
 # *
 # * Typed python programming interface; code common to all modules
 # *
@@ -39,7 +39,7 @@
 # *********************************************************************/
 """
 Yoctopuce library: asyncio implementation of common code used by all devices
-version: 2.1.17561
+version: 2.1.17679
 provides: YAPI YModule YFunction YSensor YRefParam
 """
 # Enable forward references
@@ -58,7 +58,7 @@ __all__ = (
 # - MicroPython (for inclusion in VirtualHub/YoctoHub)
 
 # Load common libraries
-import atexit, sys, time, math, json, re, random, binascii, asyncio, hashlib
+import atexit, sys, time, math, json, re, random, binascii, asyncio, hashlib, ssl as tls
 
 # On MicroPython, code below will be optimized at compile time
 if sys.implementation.name != "micropython":
@@ -66,8 +66,6 @@ if sys.implementation.name != "micropython":
     from typing import Any, Union, Type, TypeVar, Final, NamedTuple
     from collections import OrderedDict
     from collections.abc import Callable, Awaitable, Coroutine
-    import ssl  # used to import CERT_* constants
-    from ssl import SSLContext, SSLCertVerificationError as CertError
 
     const = lambda obj: obj
     _IS_MICROPYTHON = False
@@ -79,7 +77,6 @@ else:
     # ssl constants are resolved at compile time by ympy_cross
     from collections import namedtuple, OrderedDict
     from sys import print_exception  # noqa
-    from tls import SSLContext, CertError  # noqa
 
     _IS_MICROPYTHON: Final[bool] = True  # noqa
     _LOG_LEVEL: Final[int] = 2  #noqa
@@ -87,7 +84,7 @@ else:
 # Symbols exported as Final will be preprocessed for MicroPython for optimization (converted to const() notation)
 # Those starting with an underline will not be added to the module global dictionary
 _YOCTO_API_VERSION_STR: Final[str] = "2.0"
-_YOCTO_API_BUILD_VERSION_STR: Final[str] = "2.1.17561"
+_YOCTO_API_BUILD_VERSION_STR: Final[str] = "2.1.17679"
 
 _YOCTO_DEFAULT_PORT: Final[int] = 4444
 _YOCTO_DEFAULT_HTTPS_PORT: Final[int] = 4443
@@ -165,6 +162,12 @@ _HUB_CONNECTED: Final[int] = 0  # successfully connected (target state for TestH
 _HUB_PREREGISTERED: Final[int] = 1  # preregistered hub
 _HUB_REGISTERED: Final[int] = 2  # registered hub (trigger exceptions on failed updates)
 _HUB_CALLBACK: Final[int] = 3  # or websocket callback hub, triggers exceptions on failed updates
+
+# hub security modes
+_HUBMODE_LEGACY: Final[int] = 0
+_HUBMODE_MIXED: Final[int] = 1
+_HUBMODE_SECURE: Final[int] = 2
+_HUBMODE_UNKNOWN: Final[int] = 3
 
 # network timeouts, in milliseconds
 _MAX_REQUEST_MS: Final[int] = 5000
@@ -1063,14 +1066,14 @@ class HTTPState:
 class BaseChan:
     _session: BaseSession
     _base: YUrl
-    _ssl: Union[SSLContext, None]
+    _ssl: Union[tls.SSLContext, None]
     _pending: list[BaseResponse]
     _current: Union[BaseResponse, None]
     _reader: Union[asyncio.StreamReader, None]
     _writer: Union[asyncio.StreamWriter, None]
     _task: Union[asyncio.Task, None]
 
-    def __init__(self, session: BaseSession, baseurl: YUrl, sslctx: SSLContext):
+    def __init__(self, session: BaseSession, baseurl: YUrl, sslctx: Union[tls.SSLContext,None]):
         self._session = session
         self._base = baseurl
         self._ssl = sslctx
@@ -2262,7 +2265,7 @@ else:
 # noinspection PyProtectedMember
 class BaseSession:
     _base: Union[YUrl, None]
-    _ssl: Union[SSLContext, None]
+    _ssl: Union[tls.SSLContext, None]
     _headers: Union[Pairs, None]
     _auth: Union[BaseAuth, None]
     _httpver: str
@@ -2271,7 +2274,7 @@ class BaseSession:
 
     def __init__(self, base_url: Union[YUrl, str] = "", *,
                  headers: Union[Pairs, None] = None,
-                 ssl: Union[SSLContext, None] = None,
+                 ssl: Union[tls.SSLContext, None] = None,
                  auth: Union[BaseAuth, None] = None,
                  version: str = "HTTP/1.1"):
         if isinstance(base_url, YUrl):
@@ -2317,7 +2320,7 @@ class BaseSession:
         return path if path else '/'
 
     def _sendRequest(self, baseUrl: YUrl, request: ClientResponse, *,
-                     ssl: Union[SSLContext, bool, None] = None,
+                     ssl: Union[tls.SSLContext, bool, None] = None,
                      channel: int = -1):
         if ssl is None:
             ssl = self._ssl
@@ -2335,7 +2338,7 @@ class BaseSession:
                 data: Union[xarray, bytes, None] = None,
                 json: Any = None,
                 headers: Union[Pairs, None] = None,
-                ssl: Union[SSLContext, bool, None] = None,
+                ssl: Union[tls.SSLContext, bool, None] = None,
                 auth: Union[BaseAuth, None] = None,
                 version: Union[str, None] = None,
                 timeout: float = 300,
@@ -2386,7 +2389,7 @@ class BaseSession:
 
     def get(self, url: Union[YUrl, str] = "", *,
             params: Union[Pairs, None] = None,
-            ssl: Union[SSLContext, bool, None] = None,
+            ssl: Union[tls.SSLContext, bool, None] = None,
             headers: Union[Pairs, None] = None,
             auth: Union[BaseAuth, None] = None,
             timeout: float = 300,
@@ -2396,7 +2399,7 @@ class BaseSession:
 
     def ws_connect(self, url: str = "", *,
                    params: Union[Pairs, None] = None,
-                   ssl: Union[SSLContext, None] = None,
+                   ssl: Union[tls.SSLContext, None] = None,
                    timeout: float = 300,
                    as_cls: Type[AkaClientWebSocketResponse] = ClientWebSocketResponse) -> "AkaClientWebSocketResponse":
         base: YUrl
@@ -2886,7 +2889,7 @@ class YAPIContext:
     _networkTimeoutMs: int
     _defaultCacheValidity: int
     _networkSecurityOptions: int
-    _sslContext: Union[SSLContext | None]
+    _sslContext: Union[tls.SSLContext | None]
     _tasks: list[asyncio.Task]  # List of global asyncio background task objects
     _ExceptionsDisabled: bool
     # Device and functions hash tables
@@ -2912,11 +2915,11 @@ class YAPIContext:
         self._deviceListValidityMs = 10000
         self._networkTimeoutMs = 20000
         self._defaultCacheValidity = 5
+        self._sslContext = None
         self._tasks = []
         if not _IS_MICROPYTHON:
             self._atexitHandler = None
             self._trustedCertificate = []
-            self._sslContext = None
             self._ssdp = None
         self.resetContext()
 
@@ -2924,7 +2927,6 @@ class YAPIContext:
         if not _IS_MICROPYTHON:
             self._atexitHandler = None
             self._trustedCertificate = []
-            self._sslContext = None
             self._HubDiscoveryCallback = None
             if self._ssdp:
                 self._ssdp.reset()
@@ -3256,34 +3258,49 @@ class YAPIContext:
             res = 0.0
         return res
 
-    def _getSslContex(self, hubMode) -> Union[SSLContext, None]:
+    def _getSslContext(self, hubMode) -> Union[tls.SSLContext, None]:
+        ctx = self._sslContext
         if _IS_MICROPYTHON:
-            return None
-        if hubMode == _HUBMODE_MIXED or hubMode == _HUBMODE_LEGACY:
-            check_hostname = False
-            verify_mode = ssl.CERT_NONE
-        else:
-            check_hostname = self._networkSecurityOptions & YAPI.NO_HOSTNAME_CHECK == 0
-            if (self._networkSecurityOptions & (YAPI.NO_EXPIRATION_CHECK | YAPI.NO_TRUSTED_CA_CHECK)) == 0:
-                verify_mode = ssl.CERT_REQUIRED
+            if hubMode == _HUBMODE_MIXED or hubMode == _HUBMODE_LEGACY:
+                check_hostname = False
+                check_expiration = False
+                check_ca = False
             else:
-                verify_mode = ssl.CERT_NONE
-        if self._sslContext and self._sslContext.verify_mode == verify_mode and self._sslContext.check_hostname == check_hostname:
-            if _LOG_LEVEL >= 5:
-                self._Log('Reuse SSL context (verif=%s host=%s yapi=%d)' % (self._sslContext.verify_mode, self._sslContext.check_hostname, self._networkSecurityOptions))
-            return self._sslContext
-        ctx = SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        ctx.load_default_certs()
-        ctx.check_hostname = check_hostname
-        ctx.verify_mode = verify_mode
-        if not _IS_MICROPYTHON:
+                check_hostname = (self._networkSecurityOptions & YAPI.NO_HOSTNAME_CHECK == 0)
+                check_expiration = (self._networkSecurityOptions & YAPI.NO_EXPIRATION_CHECK == 0)
+                check_ca = (self._networkSecurityOptions & YAPI.NO_TRUSTED_CA_CHECK == 0)
+            if ctx and ctx.check_hostname == check_hostname and ctx.check_expiration == check_expiration and ctx.check_ca == check_ca:
+                return ctx
+            ctx = tls.SSLContext(tls.PROTOCOL_TLS_CLIENT)
+            ctx.check_hostname = check_hostname
+            ctx.check_expiration = check_expiration
+            ctx.check_ca = check_ca
+            ctx.verify_mode = (tls.CERT_REQUIRED if check_hostname or check_expiration or check_ca else tls.CERT_NONE)
+        else:
+            if hubMode == _HUBMODE_MIXED or hubMode == _HUBMODE_LEGACY:
+                check_hostname = False
+                verify_mode = tls.CERT_NONE
+            else:
+                check_hostname = (self._networkSecurityOptions & YAPI.NO_HOSTNAME_CHECK == 0)
+                if (self._networkSecurityOptions & (YAPI.NO_EXPIRATION_CHECK | YAPI.NO_TRUSTED_CA_CHECK)) == 0:
+                    verify_mode = tls.CERT_REQUIRED
+                else:
+                    verify_mode = tls.CERT_NONE
+            if ctx and ctx.verify_mode == verify_mode and ctx.check_hostname == check_hostname:
+                if _LOG_LEVEL >= 5:
+                    self._Log('Reuse SSL context (verif=%s host=%s yapi=%d)' % (self._sslContext.verify_mode, self._sslContext.check_hostname, self._networkSecurityOptions))
+                return ctx
+            ctx = tls.SSLContext(tls.PROTOCOL_TLS_CLIENT)
+            ctx.load_default_certs()
+            ctx.check_hostname = check_hostname
+            ctx.verify_mode = verify_mode
             for cert in self._trustedCertificate:
                 ctx.load_verify_locations(None, None, cadata=cert)
-        if _LOG_LEVEL >= 5:
-            stats = ctx.cert_store_stats()
-            self._Log('SSL context: crl:%d, x509_ca:%d, x509:%d  (verif=%s host=%s yapi=%d)' % (stats['crl'], stats['x509_ca'], stats['x509'], ctx.verify_mode, ctx.check_hostname, self._networkSecurityOptions))
+            if _LOG_LEVEL >= 5:
+                stats = ctx.cert_store_stats()
+                self._Log('SSL context: crl:%d, x509_ca:%d, x509:%d  (verif=%s host=%s yapi=%d)' % (stats['crl'], stats['x509_ca'], stats['x509'], ctx.verify_mode, ctx.check_hostname, self._networkSecurityOptions))
         self._sslContext = ctx
-        return self._sslContext
+        return ctx
 
     @staticmethod
     def _bytesToHexStr(bindata: xarray) -> str:
@@ -4189,9 +4206,9 @@ class YAPIContext:
             try:
                 if _LOG_LEVEL >= 4:
                     self._Log('Get remote certificate for %s:%d ' % (httpUrl.host, httpUrl.port))
-                context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                context = tls.SSLContext(tls.PROTOCOL_TLS_CLIENT)
                 context.check_hostname = False
-                context.verify_mode = ssl.CERT_NONE
+                context.verify_mode = tls.CERT_NONE
                 reader, writer = await asyncio.open_connection(
                     httpUrl.host,  # use the real host name
                     httpUrl.port,
@@ -4538,7 +4555,7 @@ class YAPIContext:
         If access control has been activated on the hub, virtual or not, you want to
         reach, the URL parameter should look like:
 
-        http://username:password@address:port
+        username:password@address:port
 
         You can call <i>RegisterHub</i> several times to connect to several machines. On
         the other hand, it is useless and even counterproductive to call <i>RegisterHub</i>
@@ -5280,7 +5297,10 @@ class YHubEngine(BaseSession):
     # Note: _runtime_urlInfo is available as _base
 
     def __init__(self, hub: YGenericHub, runtimeUrl: YUrl, proto: str):
-        super().__init__(runtimeUrl, version=proto)
+        ssl = None
+        if runtimeUrl.isSecure():
+            ssl = hub._getSslContext()
+        super().__init__(runtimeUrl, version=proto, ssl=ssl)
         self._hub = hub
 
     def request(self, method: str, url: Union[YUrl, str] = "", *,
@@ -5288,18 +5308,14 @@ class YHubEngine(BaseSession):
                 data: Union[xarray, bytes, None] = None,
                 json: Any = None,
                 headers: Union[Pairs, None] = None,
-                ssl: Union[SSLContext, bool, None] = None,
+                ssl: Union[tls.SSLContext, bool, None] = None,
                 auth: Union[BaseAuth, None] = None,
                 version: Union[str, None] = None,
                 timeout: float = 300,
                 channel: Union[int, None] = -1,
                 as_cls: Type[AkaClientResponse] = ClientResponse) -> AkaClientResponse:
         # subdomain is already handled by BaseSession
-        if ssl is None:
-            ssl_ctx = self._hub._getSslContex()
-        else:
-            ssl_ctx = ssl
-        return super().request(method, url, params=params, data=data, json=json, headers=headers, ssl=ssl_ctx, auth=auth, version=version, timeout=timeout, channel=channel, as_cls=as_cls)
+        return super().request(method, url, params=params, data=data, json=json, headers=headers, ssl=ssl, auth=auth, version=version, timeout=timeout, channel=channel, as_cls=as_cls)
 
     # Defer all task creation to the hub, for better tracking
     def create_task(self, coro: Coroutine) -> asyncio.Task:
@@ -5354,10 +5370,10 @@ class YHubEngine(BaseSession):
         raise NotImplementedError
 
     def _sendRequest(self, baseUrl: YUrl, request: ClientResponse, *,
-                     ssl: Union[SSLContext, bool, None] = None,
+                     ssl: Union[tls.SSLContext, bool, None] = None,
                      channel: int = -1):
         if ssl is None:
-            ssl_ctx = self._hub._getSslContex()
+            ssl_ctx = self._hub._getSslContext()
         else:
             ssl_ctx = ssl
         super()._sendRequest(baseUrl, request, ssl=ssl_ctx, channel=channel)
@@ -5374,13 +5390,6 @@ class YHubEngine(BaseSession):
     async def waitForPendingQueries(self) -> None:
         # This method must be redefined by subclasses
         raise NotImplementedError
-
-
-# hub security modes
-_HUBMODE_LEGACY: Final[int] = 0
-_HUBMODE_MIXED: Final[int] = 1
-_HUBMODE_SECURE: Final[int] = 2
-_HUBMODE_UNKNOWN: Final[int] = 3
 
 
 # noinspection PyProtectedMember
@@ -5764,8 +5773,8 @@ class YGenericHub:
             errmsg.value = openRes.errorMsg
         return openRes.errorType
 
-    def _getSslContex(self) -> Union[SSLContext, None]:
-        return self._yapi._getSslContex(self._hubMode)
+    def _getSslContext(self) -> Union[tls.SSLContext, None]:
+        return self._yapi._getSslContext(self._hubMode)
 
     # Attempt to establish a connection to the hub asynchronously.
     #
@@ -5787,12 +5796,12 @@ class YGenericHub:
                     try:
                         req: ClientResponse
                         if https_req:
-                            arg = self._getSslContex()
+                            ssl = self._getSslContext()
                         else:
-                            arg = None
+                            ssl = None
                         if _LOG_LEVEL >= 4:
                             self._yapi._Log('look for info.json at ' + httpUrl.getUrl(YUrl.PROTO) + ' [' + tryOpenID + ']')
-                        async with httpSession.get("/info.json", timeout=self.networkTimeout / 1000, ssl=arg) as req:
+                        async with httpSession.get("/info.json", timeout=self.networkTimeout / 1000, ssl=ssl) as req:
                             info: Any = await req.json()
                             self._hubSerial = info["serialNumber"]
                             if "securityMode" in info and info["securityMode"] == 0:
@@ -5808,8 +5817,12 @@ class YGenericHub:
                                 self._portInfo.append((proto, int(port)))
                             if _LOG_LEVEL >= 4:
                                 self._yapi._Log('info.json successfully parsed ' + httpUrl.getUrl(YUrl.PROTO) + ' [' + tryOpenID + ']')
-                    except CertError as e:
-                        self._commonDisconnect(tryOpenID, YAPI.SSL_UNK_CERT, e.verify_message)
+                    except tls.CertificateError as e:
+                        self._commonDisconnect(tryOpenID, YAPI.SSL_UNK_CERT, e.strerror)
+                        self._disconnectNow()
+                        return
+                    except tls.SSLError as e:
+                        self._commonDisconnect(tryOpenID, YAPI.SSL_ERROR, e.strerror)
                         self._disconnectNow()
                         return
                     except asyncio.CancelledError:
@@ -5833,16 +5846,24 @@ class YGenericHub:
                             self._commonDisconnect(tryOpenID, YAPI.IO_ERROR, repr(e))
                             return
 
-            runtimeUrl = self._bestUrl()
-            if runtimeUrl.isWebSocket():
+            try:
+                runtimeUrl = self._bestUrl()
+                if runtimeUrl.isWebSocket():
+                    if _LOG_LEVEL >= 4:
+                        self._yapi._Log('Use WebSocket hub engine [' + tryOpenID + ']')
+                    self._hubEngine = YWebSocketEngine(self, runtimeUrl)  # type: ignore
+                else:
+                    if _LOG_LEVEL >= 4:
+                        self._yapi._Log('Use HTTP hub engine [' + tryOpenID + ']')
+                    proto: str = "HTTP/1.1" if self._isVhub4web else ""
+                    self._hubEngine = YHttpEngine(self, runtimeUrl, proto)  # type: ignore
+            except BaseException as e:
+                if self.isDisconnecting():
+                    return
                 if _LOG_LEVEL >= 4:
-                    self._yapi._Log('Use WebSocket hub engine [' + tryOpenID + ']')
-                self._hubEngine = YWebSocketEngine(self, runtimeUrl)  # type: ignore
-            else:
-                if _LOG_LEVEL >= 4:
-                    self._yapi._Log('Use HTTP hub engine [' + tryOpenID + ']')
-                proto: str = "HTTP/1.1" if self._isVhub4web else ""
-                self._hubEngine = YHttpEngine(self, runtimeUrl, proto)  # type: ignore
+                    print_exception(e)
+                self._commonDisconnect(tryOpenID, YAPI.IO_ERROR, repr(e))
+                return
         await self._hubEngine.reconnectEngine(tryOpenID)
 
     # Invoked by self.reconnect() to handle successful hub connection
@@ -6602,7 +6623,7 @@ class YWebSocketEngine(YHubEngine):
         try:
             if _LOG_LEVEL >= 4:
                 self._hub._yapi._Log('About to open websocket connection [' + tryOpenID + ']')
-            ssl_arg = self._hub._getSslContex()
+            ssl_arg = self._hub._getSslContext()
             websocket: BaseWsResponse = self.ws_connect('/not.byn', ssl=ssl_arg, timeout=self._hub.networkTimeout / 1000, as_cls=BaseWsResponse)
             self.websocket = websocket
             await websocket.ready()
@@ -6627,11 +6648,17 @@ class YWebSocketEngine(YHubEngine):
                 self._hub.lastErrorType = YAPI.IO_ERROR
                 self._hub.lastErrorMsg = errMsg
             self._hub._disconnectNow(tryOpenID)
-        except CertError as exc:
-            self._hub._yapi._Log('WS: %s' % 'CertError')
+        except tls.CertificateError as exc:
+            self._hub._yapi._Log('WS: %s' % 'CertificateError')
             if tryOpenID != self._hub._currentConnID:
                 return
             self._hub._commonDisconnect(tryOpenID, YAPI.SSL_UNK_CERT, exc.strerror)
+            self._hub._disconnectNow(tryOpenID)
+        except tls.SSLError as e:
+            self._hub._yapi._Log('WS: %s' % 'SSLError')
+            if tryOpenID != self._hub._currentConnID:
+                return
+            self._hub._commonDisconnect(tryOpenID, YAPI.SSL_ERROR, exc.strerror)
             self._hub._disconnectNow(tryOpenID)
         except (EOFError, asyncio.TimeoutError) as exc:
             errmsg = repr(exc)

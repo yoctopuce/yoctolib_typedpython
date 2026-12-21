@@ -37,8 +37,9 @@ def dumpSensor(sensor: YSensor) -> None:
 
 def main() -> None:
     errmsg: YRefParam = YRefParam()
-    # Setup the API to use local USB devices
-    if YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+    # Access local USB devices through VirtualHub, which must be running on this machine.
+    # If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
+    if YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
         sys.exit("init error" + errmsg.value)
 
     if len(sys.argv) == 1 or sys.argv[1] == 'any':

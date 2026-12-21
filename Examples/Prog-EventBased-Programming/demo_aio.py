@@ -61,9 +61,10 @@ def logfun(line: str) -> None:
 
 async def main() -> None:
     YAPI.RegisterLogFunction(logfun)
-    # the API use local USB devices through VirtualHub
+    # Access local USB devices through VirtualHub, which must be running on this machine.
+    # If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     errmsg: YRefParam = YRefParam()
-    if await YAPI.RegisterHub("localhost", errmsg) != YAPI.SUCCESS:
+    if await YAPI.RegisterHub("127.0.0.1", errmsg) != YAPI.SUCCESS:
         sys.exit("RegisterHub failed: " + errmsg.value)
 
     await YAPI.RegisterDeviceArrivalCallback(deviceArrival)
